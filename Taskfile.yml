@@ -1,0 +1,67 @@
+# https://taskfile.dev
+
+version: '3'
+
+vars:
+  IMAGE_NAME: timinh/pnpm
+  VERSIONS: [latest]
+
+tasks:
+  default:
+    cmds:
+      - clear && task --list --sort none
+    silent: true
+
+  build-all-images:
+    desc: "Build all Docker images for {{.IMAGE_NAME}}"
+    cmds:
+      - for : { var: VERSIONS }
+        task: build-image 
+        vars:
+          VERSION: '{{.ITEM}}'
+      - docker build -t {{.IMAGE_NAME}}:latest --build-arg VERSION={{last .VERSIONS}} .
+    silent: true
+
+  push-all-images:
+    desc: "Push all Docker images for {{.IMAGE_NAME}}"
+    cmds:
+      - for : { var: VERSIONS }
+        task: push-image 
+        vars:
+          VERSION: '{{.ITEM}}'
+      - docker push {{.IMAGE_NAME}}:latest
+    silent: true
+
+  test-all-images:
+    desc: "Test all Docker images for {{.IMAGE_NAME}} using Trivy"
+    cmds:
+      - for : { var: VERSIONS }
+        task: test-image 
+        vars:
+          VERSION: '{{.ITEM}}'
+    silent: true
+
+  build-image:
+    desc: "Build Docker image for {{.IMAGE_NAME}}:{{.VERSION}}"
+    cmds:
+      - echo "Building {{.IMAGE_NAME}}:{{.VERSION}}"
+      - docker build -t {{.IMAGE_NAME}}:{{.VERSION}} --build-arg VERSION={{.VERSION}} .
+    silent: true
+    internal: true
+
+  push-image:
+    desc: "Push Docker image for {{.IMAGE_NAME}}:{{.VERSION}}"
+    cmds:
+      - echo "Pushing {{.IMAGE_NAME}}:{{.VERSION}}"
+      - docker push {{.IMAGE_NAME}}:{{.VERSION}}
+    silent: true
+    internal: true
+
+  test-image:
+    desc: "Test Docker image for {{.IMAGE_NAME}}:{{.VERSION}} using Trivy"
+    cmds:
+      - echo "Scanning {{.IMAGE_NAME}}:{{.VERSION}}"
+      - if [ ! -d "../trivy-reports" ]; then mkdir ../trivy-reports; fi
+      - docker run --rm alpine/trivy:latest image "{{.IMAGE_NAME}}:{{.VERSION}}" --no-progress >> ../trivy-reports/{{.IMAGE_NAME}}-{{.VERSION}}.txt
+    silent: true
+    internal: true
