@@ -1,0 +1,20 @@
+name: Docker Image CI
+
+on:
+  release:
+    types: [published, edited]
+
+jobs:
+
+  build_and_publish:
+    name: Build and publish
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v2
+    - name: Build the Docker image
+      id: docker_build
+      run: docker build . --file Dockerfile --tag timinh/pnpm:latest
+    - name: Push the Docker image
+      id: docker_publish
+      run: docker login -u timinh -p ${{ secrets.DOCKER_TOKEN }} && docker push timinh/pnpm:latest
